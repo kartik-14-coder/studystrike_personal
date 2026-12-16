@@ -381,11 +381,11 @@ export function App() {
                 <span className="whitespace-nowrap text-base font-extrabold tracking-tight sm:text-lg">
                   {user.name}&apos;s StudySprint
                 </span>
-                <span className="hidden whitespace-nowrap rounded-full bg-[var(--accent-teal-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-teal)] xl:inline-block">
+                <span className="inline-block whitespace-nowrap rounded-full bg-[var(--accent-teal-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-teal)]">
                   Personal
                 </span>
               </div>
-              <p className="hidden whitespace-nowrap text-[11px] text-[var(--text-muted)] xl:block">
+              <p className="whitespace-nowrap text-[11px] text-[var(--text-muted)]">
                 {syncStatus === 'synced'
                   ? 'Synced with MongoDB · auto-saved'
                   : syncStatus === 'unconfigured'
