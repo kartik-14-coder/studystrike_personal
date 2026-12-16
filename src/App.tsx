@@ -6,6 +6,7 @@ import {
   LogOut,
   Moon,
   Plus,
+  RotateCcw,
   Sparkles,
   Sun,
   Timer,
