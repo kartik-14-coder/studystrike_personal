@@ -387,9 +387,9 @@ export function App() {
               </div>
               <p className="whitespace-nowrap text-[11px] text-[var(--text-muted)]">
                 {syncStatus === 'synced'
-                  ? 'Synced with MongoDB · auto-saved'
+                  ? 'Synced with MySQL · auto-saved'
                   : syncStatus === 'unconfigured'
-                    ? 'Local cache active · add MONGODB_URI for cloud sync'
+                    ? 'Local cache active · add MYSQL_URL for MySQL sync'
                     : 'Auto-saved locally in browser'}
               </p>
             </div>
