@@ -12,8 +12,25 @@ function hasMysqlConfig() {
 function getPool() {
   if (!hasMysqlConfig()) return null;
   if (!cachedPool) {
+    const useSsl =
+      process.env.MYSQL_SSL === 'true' ||
+      Boolean(process.env.MYSQL_URL && process.env.MYSQL_URL.includes('tidbcloud.com'));
+    const sslOption = useSsl
+      ? {
+          minVersion: 'TLSv1.2',
+          rejectUnauthorized: Boolean(
+            process.env.MYSQL_URL && process.env.MYSQL_URL.includes('tidbcloud.com')
+          ),
+        }
+      : undefined;
+
     if (process.env.MYSQL_URL) {
-      cachedPool = mysql.createPool(process.env.MYSQL_URL);
+      cachedPool = mysql.createPool({
+        uri: process.env.MYSQL_URL,
+        ssl: sslOption,
+        waitForConnections: true,
+        connectionLimit: 5,
+      });
     } else {
       cachedPool = mysql.createPool({
         host: process.env.MYSQL_HOST || '127.0.0.1',
@@ -21,7 +38,7 @@ function getPool() {
         user: process.env.MYSQL_USER || 'root',
         password: process.env.MYSQL_PASSWORD || '',
         database: process.env.MYSQL_DATABASE || 'Studystrike',
-        ssl: process.env.MYSQL_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+        ssl: sslOption,
         waitForConnections: true,
         connectionLimit: 5,
       });
