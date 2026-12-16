@@ -1,36 +1,25 @@
 import React, { useState } from 'react';
-import { Lock, Mail, Sparkles, User } from 'lucide-react';
-import { loginUser, registerUser } from '../utils/auth';
+import { Lock, Sparkles, User } from 'lucide-react';
+import { loginUser } from '../utils/auth';
 
 interface AuthGateProps {
   onAuthenticated: (user: { name: string; email: string }) => void;
 }
 
 export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
-  const [name, setName] = useState('Kartik');
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (mode === 'signup') {
-      const res = registerUser(name, email, password);
-      if (!res.ok || !res.user) {
-        setError(res.error ?? 'Could not create account.');
-        return;
-      }
-      onAuthenticated(res.user);
-    } else {
-      const res = loginUser(email, password);
-      if (!res.ok || !res.user) {
-        setError(res.error ?? 'Could not sign in.');
-        return;
-      }
-      onAuthenticated(res.user);
+    const res = loginUser(username, password);
+    if (!res.ok || !res.user) {
+      setError(res.error ?? 'Could not sign in.');
+      return;
     }
+    onAuthenticated(res.user);
   };
 
   return (
@@ -56,67 +45,18 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1 text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              setError(null);
-            }}
-            className={`rounded-lg py-2 transition ${
-              mode === 'login'
-                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
-                : 'text-[var(--text-muted)]'
-            }`}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('signup');
-              setError(null);
-            }}
-            className={`rounded-lg py-2 transition ${
-              mode === 'signup'
-                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
-                : 'text-[var(--text-muted)]'
-            }`}
-          >
-            Create User
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5" noValidate>
-          {mode === 'signup' && (
-            <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                Your Name
-              </label>
-              <div className="relative">
-                <User className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Kartik"
-                  className="focus-ring w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2.5 pr-3 pl-9 text-sm"
-                />
-              </div>
-            </div>
-          )}
-
+        <form onSubmit={handleSubmit} className="mt-6 space-y-3.5" noValidate>
           <div>
             <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-              Email
+              Username
             </label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+              <User className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="Enter username"
                 className="focus-ring w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2.5 pr-3 pl-9 text-sm"
               />
             </div>
@@ -132,7 +72,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 6 characters"
+                placeholder="Enter password"
                 className="focus-ring w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2.5 pr-3 pl-9 text-sm"
               />
             </div>
@@ -149,7 +89,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
             className="focus-ring inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent-vermilion)] py-2.5 text-sm font-bold text-white shadow-sm transition hover:opacity-95"
           >
             <Sparkles className="h-4 w-4" />
-            {mode === 'signup' ? 'Create Account & Enter' : 'Sign In'}
+            Sign In
           </button>
         </form>
       </div>
