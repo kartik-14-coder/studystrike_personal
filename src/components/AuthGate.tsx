@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Lock, Sparkles, User } from 'lucide-react';
-import { loginUser } from '../utils/auth';
+import { AuthSession, loginUser } from '../utils/auth';
 
 interface AuthGateProps {
-  onAuthenticated: (user: { name: string; email: string }) => void;
+  onAuthenticated: (user: AuthSession) => void;
 }
 
 export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {

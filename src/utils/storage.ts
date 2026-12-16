@@ -48,6 +48,32 @@ function sanitizeExam(raw: unknown): ExamEntry | null {
   };
 }
 
+export function sanitizeAppState(raw: unknown, todayISO: string = getTodayLocalISO()): AppState {
+  if (!raw || typeof raw !== 'object') return createSampleState(todayISO);
+  const parsed = raw as Partial<AppState>;
+  const sessions = Array.isArray(parsed.sessions)
+    ? parsed.sessions.map(sanitizeSession).filter((s): s is StudySession => s !== null)
+    : [];
+  const exams = Array.isArray(parsed.exams)
+    ? parsed.exams.map(sanitizeExam).filter((e): e is ExamEntry => e !== null)
+    : [];
+
+  const goalHours = Number(parsed.settings?.weeklyGoalHours);
+  const weeklyGoalHours =
+    Number.isFinite(goalHours) && goalHours >= 0.5 && goalHours <= 168 ? goalHours : 10;
+  const theme = parsed.settings?.theme === 'dark' ? 'dark' : 'light';
+
+  return {
+    version: 1,
+    sessions,
+    exams,
+    settings: {
+      weeklyGoalHours,
+      theme,
+    },
+  };
+}
+
 export function loadAppState(todayISO: string = getTodayLocalISO()): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -56,31 +82,7 @@ export function loadAppState(todayISO: string = getTodayLocalISO()): AppState {
       saveAppState(initial);
       return initial;
     }
-    const parsed = JSON.parse(raw) as Partial<AppState>;
-    if (!parsed || typeof parsed !== 'object') {
-      return createSampleState(todayISO);
-    }
-    const sessions = Array.isArray(parsed.sessions)
-      ? parsed.sessions.map(sanitizeSession).filter((s): s is StudySession => s !== null)
-      : [];
-    const exams = Array.isArray(parsed.exams)
-      ? parsed.exams.map(sanitizeExam).filter((e): e is ExamEntry => e !== null)
-      : [];
-
-    const goalHours = Number(parsed.settings?.weeklyGoalHours);
-    const weeklyGoalHours =
-      Number.isFinite(goalHours) && goalHours >= 0.5 && goalHours <= 168 ? goalHours : 10;
-    const theme = parsed.settings?.theme === 'dark' ? 'dark' : 'light';
-
-    return {
-      version: 1,
-      sessions,
-      exams,
-      settings: {
-        weeklyGoalHours,
-        theme,
-      },
-    };
+    return sanitizeAppState(JSON.parse(raw), todayISO);
   } catch {
     return createSampleState(todayISO);
   }
@@ -91,6 +93,46 @@ export function saveAppState(state: AppState): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Ignore storage quota errors gracefully
+  }
+}
+
+export async function fetchMongoState(
+  authHash: string,
+  todayISO: string
+): Promise<{ status: 'synced' | 'unconfigured' | 'offline'; state?: AppState }> {
+  try {
+    const res = await fetch('/api/state', {
+      method: 'GET',
+      headers: { 'x-study-auth': authHash },
+    });
+    if (res.status === 503) return { status: 'unconfigured' };
+    if (!res.ok) return { status: 'offline' };
+    const json = (await res.json()) as { ok?: boolean; state?: unknown };
+    if (!json.ok) return { status: 'offline' };
+    if (!json.state) return { status: 'synced' };
+    return { status: 'synced', state: sanitizeAppState(json.state, todayISO) };
+  } catch {
+    return { status: 'offline' };
+  }
+}
+
+export async function saveMongoState(
+  authHash: string,
+  state: AppState
+): Promise<'synced' | 'unconfigured' | 'offline'> {
+  try {
+    const res = await fetch('/api/state', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-study-auth': authHash,
+      },
+      body: JSON.stringify(state),
+    });
+    if (res.status === 503) return 'unconfigured';
+    return res.ok ? 'synced' : 'offline';
+  } catch {
+    return 'offline';
   }
 }
 

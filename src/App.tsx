@@ -28,8 +28,8 @@ import { computeDashboardAnalytics, sortSessionsNewestFirst } from './utils/anal
 import { diffDaysLocal, getTodayLocalISO } from './utils/dateUtils';
 import { createEmptyState, createSampleState } from './utils/sampleData';
 import { soundEngine } from './utils/soundEngine';
-import { getCurrentUser, logoutUser } from './utils/auth';
-import { loadAppState, saveAppState } from './utils/storage';
+import { AuthSession, getCurrentUser, logoutUser } from './utils/auth';
+import { fetchMongoState, loadAppState, saveAppState, saveMongoState } from './utils/storage';
 
 type TabKey = 'overview' | 'focus' | 'exams' | 'coach';
 
@@ -46,9 +46,11 @@ function makeId(prefix: string): string {
 }
 
 export function App() {
-  const [user, setUser] = useState<{ name: string; email: string } | null>(() => getCurrentUser());
+  const [user, setUser] = useState<AuthSession | null>(() => getCurrentUser());
   const todayISO = getTodayLocalISO();
   const [appState, setAppState] = useState<AppState>(() => loadAppState(todayISO));
+  const [syncStatus, setSyncStatus] = useState<'checking' | 'synced' | 'unconfigured' | 'offline'>('checking');
+  const remoteLoadedRef = useRef(false);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
 
   // Filter shared across Chart -> History click
@@ -80,10 +82,36 @@ export function App() {
     completedReadyToLog: false,
   });
 
-  // Persist app state on every change
+  // Initial load from MongoDB when logged in
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    setSyncStatus('checking');
+    fetchMongoState(user.authHash, todayISO).then((res) => {
+      if (!active) return;
+      setSyncStatus(res.status);
+      if (res.state) {
+        setAppState(res.state);
+        saveAppState(res.state);
+      }
+      remoteLoadedRef.current = true;
+    });
+    return () => {
+      active = false;
+    };
+  }, [user, todayISO]);
+
+  // Persist app state locally + sync to MongoDB (debounced)
   useEffect(() => {
     saveAppState(appState);
-  }, [appState]);
+    if (!user || !remoteLoadedRef.current) return;
+    const t = window.setTimeout(() => {
+      saveMongoState(user.authHash, appState).then((status) => {
+        setSyncStatus(status);
+      });
+    }, 500);
+    return () => window.clearTimeout(t);
+  }, [appState, user]);
 
   // Apply theme attribute to <html>
   useEffect(() => {
@@ -358,7 +386,11 @@ export function App() {
                 </span>
               </div>
               <p className="hidden whitespace-nowrap text-[11px] text-[var(--text-muted)] xl:block">
-                Saved locally in browser · no login required
+                {syncStatus === 'synced'
+                  ? 'Synced with MongoDB · auto-saved'
+                  : syncStatus === 'unconfigured'
+                    ? 'Local cache active · add MONGODB_URI for cloud sync'
+                    : 'Auto-saved locally in browser'}
               </p>
             </div>
           </div>
