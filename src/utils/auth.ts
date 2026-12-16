@@ -1,7 +1,7 @@
 const SESSION_KEY = 'studysprint_personal_session_v1';
 
 const VALID_USERNAME = 'kartik';
-const VALID_PASSWORD_HASH = '4f39756d'; // FNV-1a hash of 'Kartikpatel'
+const VALID_PASSWORD_HASH = '87252b6d'; // FNV-1a hash of 'Kartikpatel'
 
 function simpleHash(input: string): string {
   let h = 2166136261;
