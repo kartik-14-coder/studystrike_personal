@@ -1,6 +1,6 @@
 import { MongoClient } from 'mongodb';
 
-const DB_NAME = process.env.MONGODB_DB || 'studysprint_personal';
+const DB_NAME = process.env.MONGODB_DB || 'Studystrike';
 const COLLECTION_NAME = 'workspaces';
 const EXPECTED_AUTH = process.env.STUDY_AUTH_HASH || '87252b6d';
 
